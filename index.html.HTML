@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTA Revenue & Payout Calculator — Booking.com, Agoda, Trip.com & Traveloka</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Hide number input arrows for cleaner UI */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <i data-lucide="calculator" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">OTA Revenue & Payout Calculator</h1>
+                    <p class="text-xs text-slate-500 font-medium">Revenue Management, <em class="italic text-slate-600">by Lubis</em> • Simulasi Promo Stacking & Nett Hotel Revenue</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="resetAllDefaults()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    Reset Default
+                </button>
+                <button onclick="copySummaryToClipboard()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    Salin Rincian
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification (Replaces alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">Rincian berhasil disalin!</span>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Global Parameters Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-500"></i>
+                    Parameter Global (Berlaku untuk Semua OTA)
+                </h2>
+                <span class="text-xs text-slate-500 hidden sm:inline">Ubah nilai BAR atau Tax & Service untuk kalkulasi otomatis</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <!-- BAR Input -->
+                <div class="md:col-span-6 lg:col-span-5">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Harga Jual Dasar / BAR (Best Available Rate)</label>
+                    <div class="relative flex items-center">
+                        <span class="absolute left-3.5 text-sm font-bold text-slate-400">IDR</span>
+                        <input type="text" id="global-bar" value="1.000.000" oninput="handleBarInput(this)"
+                            class="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                    </div>
+                </div>
+
+                <!-- Tax & Service Rate -->
+                <div class="md:col-span-6 lg:col-span-4">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Tax & Service Rate (%) 
+                        <span class="text-slate-400 font-normal ml-1">(Pembagi: ÷ <span id="tax-divisor-preview">1.21</span>)</span>
+                    </label>
+                    <div class="relative flex items-center">
+                        <input type="number" id="global-tax" value="21" step="0.1" min="0" max="100" oninput="calculateAll()"
+                            class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                        <span class="absolute right-3.5 text-sm font-bold text-slate-400">%</span>
+                    </div>
+                </div>
+
+                <!-- Quick Formula Info -->
+                <div class="md:col-span-12 lg:col-span-3 flex items-center">
+                    <div class="w-full bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-900">
+                        <div class="font-semibold flex items-center gap-1.5 mb-0.5">
+                            <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            Rumus Nett Revenue
+                        </div>
+                        <p class="text-indigo-700/90 leading-relaxed">
+                            Nett = Total Payout ÷ (1 + <span id="tax-formula-rate">21</span>/100)
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- OTA Selection Tabs -->
+        <div class="flex flex-wrap gap-2 sm:gap-3 border-b border-slate-200 pb-3" role="tablist">
+            <button id="tab-btn-booking" onclick="switchTab('booking')" role="tab" aria-selected="true"
+                class="flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl font-bold text-sm transition-all shadow-sm bg-[#003580] text-white ring-2 ring-[#003580] ring-offset-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                Booking.com
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/20 text-white">Compounding</span>
+            </button>
+
+            <button id="tab-btn-agoda" onclick="switchTab('agoda')" role="tab" aria-selected="false"
+                class="flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl font-bold text-sm transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                Agoda
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Additive</span>
+            </button>
+
+            <button id="tab-btn-trip" onclick="switchTab('trip')" role="tab" aria-selected="false"
+                class="flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl font-bold text-sm transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                Trip.com
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Additive</span>
+            </button>
+
+            <button id="tab-btn-traveloka" onclick="switchTab('traveloka')" role="tab" aria-selected="false"
+                class="flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl font-bold text-sm transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                Traveloka
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Additive</span>
+            </button>
+        </div>
+
+        <!-- Main Workspace Grid: Left Configuration + Right Sticky Summary -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN: OTA Promo Configuration Panels (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- ========================================== -->
+                <!-- 1. BOOKING.COM PANEL (COMPOUNDING)         -->
+                <!-- ========================================== -->
+                <div id="panel-booking" class="space-y-5">
+                    <!-- Commission & Mode Header -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#003580] text-white">BOOKING.COM</span>
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Hitungan Compounding (Bertingkat)</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1.5">Diskon dihitung bertingkat: BAR × (1 - d₁%) × (1 - d₂%) × ...</p>
+                            </div>
+                            <div class="w-full sm:w-40">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Komisi Booking.com</label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="bk-commission" value="18" step="0.1" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#003580] outline-none">
+                                    <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Promo Type Selection (Radio Cards) -->
+                        <div class="mt-4">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Pilih Kategori Promo Type</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <!-- Option A: Deep Promo -->
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="bk-promo-type" value="deep" class="peer sr-only" onchange="updateBookingUI(); calculateAll();">
+                                    <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#003580] peer-checked:bg-blue-50/40 hover:bg-slate-50 transition-all h-full">
+                                        <div class="font-bold text-sm text-slate-900">1. Deep Promo</div>
+                                        <div class="text-[11px] text-rose-600 font-semibold mt-0.5">Standalone (Tidak Stacking)</div>
+                                    </div>
+                                </label>
+
+                                <!-- Option B: Seasonal / Campaign -->
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="bk-promo-type" value="seasonal" class="peer sr-only" onchange="updateBookingUI(); calculateAll();">
+                                    <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#003580] peer-checked:bg-blue-50/40 hover:bg-slate-50 transition-all h-full">
+                                        <div class="font-bold text-sm text-slate-900">2. Seasonal / Campaign</div>
+                                        <div class="text-[11px] text-blue-700 font-semibold mt-0.5">Compounding + Genius</div>
+                                    </div>
+                                </label>
+
+                                <!-- Option C: Essential -->
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="bk-promo-type" value="essential" checked class="peer sr-only" onchange="updateBookingUI(); calculateAll();">
+                                    <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#003580] peer-checked:bg-blue-50/40 hover:bg-slate-50 transition-all h-full">
+                                        <div class="font-bold text-sm text-slate-900">3. Essential Promo</div>
+                                        <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Compounding + Mobile & Genius</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Promo Details for Booking.com -->
+                    <!-- A. Deep Promo Box -->
+                    <div id="bk-box-deep" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm">Deep Promo (Standalone)</h3>
+                                <p class="text-xs text-slate-500">Berdiri sendiri, tidak dapat digabung (stacking) dengan Mobile maupun Genius.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold border border-rose-200">No Stacking</span>
+                        </div>
+                        <div class="pt-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Diskon Deep Promo (%)</label>
+                            <div class="relative flex items-center max-w-xs">
+                                <input type="number" id="bk-deep-disc" value="25" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3.5 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#003580] outline-none">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- B. Seasonal / Campaign Box -->
+                    <div id="bk-box-seasonal" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm">Seasonal / Campaign Promo</h3>
+                                <p class="text-xs text-slate-500">Hanya compounding dengan Genius Member (Mobile Rate tidak berlaku).</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">Stacking: Genius Only</span>
+                        </div>
+                        <div class="max-w-xs">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Diskon Seasonal / Campaign (%)</label>
+                            <div class="relative flex items-center">
+                                <input type="number" id="bk-seasonal-disc" value="15" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3.5 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#003580] outline-none">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- C. Essential Promo Box -->
+                    <div id="bk-box-essential" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm">Essential Promo</h3>
+                                <p class="text-xs text-slate-500">Compounding dengan Mobile Rate dan Genius Member.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">Stacking: Mobile + Genius</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Jenis Essential Promo</label>
+                                <select id="bk-essential-type" onchange="syncBookingEssentialDefault(); calculateAll();"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#003580] outline-none">
+                                    <option value="Last Minute Promo">1. Last Minute Promo</option>
+                                    <option value="Early Bird">2. Early Bird</option>
+                                    <option value="Basic" selected>3. Basic Deal</option>
+                                    <option value="Stay Longer">4. Stay Longer</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Diskon Essential (%)</label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="bk-essential-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3.5 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#003580] outline-none">
+                                    <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mobile Rate Toggle (Only for Essential) -->
+                        <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="bk-mobile-active" checked onchange="calculateAll()"
+                                    class="w-4 h-4 rounded text-[#003580] focus:ring-[#003580] border-slate-300">
+                                <div>
+                                    <span class="text-sm font-bold text-slate-800">Mobile Rate</span>
+                                    <span class="block text-xs text-slate-500">Diskon khusus pemesanan via aplikasi mobile</span>
+                                </div>
+                            </label>
+                            <div class="relative flex items-center w-32">
+                                <input type="number" id="bk-mobile-disc" value="15" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3 pr-8 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#003580] outline-none">
+                                <span class="absolute right-2.5 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Genius Member Section (Visible for Seasonal & Essential) -->
+                    <div id="bk-box-genius" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-[#003580] text-amber-400 text-[10px] font-extrabold tracking-wide">GENIUS</span>
+                                    Genius Loyalty Member (Compounding)
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Pilih level Genius dan sesuaikan persentase diskon jika diperlukan</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                            <!-- None -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="bk-genius-tier" value="0" class="peer sr-only" onchange="calculateAll()">
+                                <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-[#003580] peer-checked:bg-blue-50/50 text-center transition-all">
+                                    <div class="text-xs font-bold text-slate-700">Non-Genius</div>
+                                    <div class="text-sm font-extrabold text-slate-400 mt-1">0%</div>
+                                </div>
+                            </label>
+                            <!-- Genius 1 -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="bk-genius-tier" value="1" checked class="peer sr-only" onchange="calculateAll()">
+                                <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-[#003580] peer-checked:bg-blue-50/50 text-center transition-all">
+                                    <div class="text-xs font-bold text-[#003580]">Genius 1</div>
+                                    <div class="mt-1 flex items-center justify-center gap-1" onclick="event.stopPropagation()">
+                                        <input type="number" id="bk-genius-1-val" value="10" step="0.5" min="0" max="100" oninput="selectRadio('bk-genius-tier', '1'); calculateAll();"
+                                            class="w-12 text-center py-0.5 bg-white border border-slate-300 rounded text-xs font-bold text-slate-900">
+                                        <span class="text-xs font-bold text-slate-500">%</span>
+                                    </div>
+                                </div>
+                            </label>
+                            <!-- Genius 2 -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="bk-genius-tier" value="2" class="peer sr-only" onchange="calculateAll()">
+                                <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-[#003580] peer-checked:bg-blue-50/50 text-center transition-all">
+                                    <div class="text-xs font-bold text-[#003580]">Genius 2</div>
+                                    <div class="mt-1 flex items-center justify-center gap-1" onclick="event.stopPropagation()">
+                                        <input type="number" id="bk-genius-2-val" value="15" step="0.5" min="0" max="100" oninput="selectRadio('bk-genius-tier', '2'); calculateAll();"
+                                            class="w-12 text-center py-0.5 bg-white border border-slate-300 rounded text-xs font-bold text-slate-900">
+                                        <span class="text-xs font-bold text-slate-500">%</span>
+                                    </div>
+                                </div>
+                            </label>
+                            <!-- Genius 3 -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="bk-genius-tier" value="3" class="peer sr-only" onchange="calculateAll()">
+                                <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-[#003580] peer-checked:bg-blue-50/50 text-center transition-all">
+                                    <div class="text-xs font-bold text-[#003580]">Genius 3</div>
+                                    <div class="mt-1 flex items-center justify-center gap-1" onclick="event.stopPropagation()">
+                                        <input type="number" id="bk-genius-3-val" value="20" step="0.5" min="0" max="100" oninput="selectRadio('bk-genius-tier', '3'); calculateAll();"
+                                            class="w-12 text-center py-0.5 bg-white border border-slate-300 rounded text-xs font-bold text-slate-900">
+                                        <span class="text-xs font-bold text-slate-500">%</span>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- 2. AGODA PANEL (ADDITIVE / ACCUMULATIVE)   -->
+                <!-- ========================================== -->
+                <div id="panel-agoda" class="hidden space-y-4">
+                    <!-- Commission & Mode Header -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white">AGODA</span>
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">Hitungan Additive / Akumulatif</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1.5">Semua diskon promo aktif dijumlahkan langsung: Total Diskon % = d₁% + d₂% + ...</p>
+                            </div>
+                            <div class="w-full sm:w-40">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Komisi Agoda</label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="ag-commission" value="18" step="0.1" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                                    <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Agoda Non-Stacking Notice Banner (Dynamic) -->
+                    <div id="ag-nonstack-alert" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div>
+                            <span class="font-bold">Mode Non-Stacking Aktif:</span> Salah satu promo memilih <strong>"Tidak Stacking"</strong>, sehingga hanya promo non-stacking tersebut yang dihitung (promo lain diabaikan).
+                        </div>
+                    </div>
+
+                    <!-- 1. Deep Promo (Always Stacks with all promos) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="checkbox" id="ag-deep-active" onchange="calculateAll()"
+                                    class="mt-1 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-sm text-slate-900">Deep Promo</span>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Stacking Semua Promo</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">Otomatis akumulatif dengan Seasonal/Campaign, Essential, Targeted & Agoda Growth.</p>
+                                </div>
+                            </label>
+                            <div class="relative flex items-center w-32 self-end sm:self-center">
+                                <input type="number" id="ag-deep-disc" value="20" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Seasonal / Campaign (Choice: Stacking Ya / Tidak) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="checkbox" id="ag-seasonal-active" checked onchange="calculateAll()"
+                                    class="mt-1 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300">
+                                <div>
+                                    <span class="font-bold text-sm text-slate-900">Seasonal / Campaign</span>
+                                    <p class="text-xs text-slate-500 mt-0.5">Promo musiman atau kampanye khusus Agoda.</p>
+                                </div>
+                            </label>
+                            <div class="relative flex items-center w-32 self-end sm:self-center">
+                                <input type="number" id="ag-seasonal-disc" value="15" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold text-slate-600">Stacking dengan semua promo yang ada?</span>
+                            <div class="inline-flex rounded-lg bg-slate-100 p-1">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="ag-seasonal-stack" value="yes" checked class="peer sr-only" onchange="calculateAll()">
+                                    <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-700 peer-checked:shadow-xs block transition-all">Ya (Stacking)</span>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="ag-seasonal-stack" value="no" class="peer sr-only" onchange="calculateAll()">
+                                    <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-rose-700 peer-checked:shadow-xs block transition-all">Tidak (Standalone)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Essential Promo (Sub-types + Choice: Stacking Ya / Tidak) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="checkbox" id="ag-essential-active" checked onchange="calculateAll()"
+                                    class="mt-1 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300">
+                                <div>
+                                    <span class="font-bold text-sm text-slate-900">Essential Promo</span>
+                                    <p class="text-xs text-slate-500 mt-0.5">Last Minute, Early Bird, Basic, atau Stay Longer.</p>
+                                </div>
+                            </label>
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <select id="ag-essential-type" onchange="calculateAll()"
+                                    class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                                    <option value="Last Minute Promo">1. Last Minute Promo</option>
+                                    <option value="Early Bird">2. Early Bird</option>
+                                    <option value="Basic" selected>3. Basic</option>
+                                    <option value="Stay Longer">4. Stay Longer</option>
+                                </select>
+                                <div class="relative flex items-center w-28">
+                                    <input type="number" id="ag-essential-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                                    <span class="absolute right-2.5 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold text-slate-600">Stacking dengan semua promo yang ada?</span>
+                            <div class="inline-flex rounded-lg bg-slate-100 p-1">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="ag-essential-stack" value="yes" checked class="peer sr-only" onchange="calculateAll()">
+                                    <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-700 peer-checked:shadow-xs block transition-all">Ya (Stacking)</span>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="ag-essential-stack" value="no" class="peer sr-only" onchange="calculateAll()">
+                                    <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-rose-700 peer-checked:shadow-xs block transition-all">Tidak (Standalone)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Targeted Promo (Mobile & Max Gain) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Targeted Promo (Flexible Discount)</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Mobile -->
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="ag-mobile-active" checked onchange="calculateAll()"
+                                        class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300">
+                                    <span class="text-sm font-bold text-slate-800">Mobile Rate</span>
+                                </label>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="ag-mobile-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                            <!-- Max Gain -->
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="ag-maxgain-active" onchange="calculateAll()"
+                                        class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300">
+                                    <span class="text-sm font-bold text-slate-800">Max Gain</span>
+                                </label>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="ag-maxgain-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Agoda Growth (Future Program) -->
+                    <div class="bg-white rounded-2xl border border-dashed border-rose-300 p-4 sm:p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="checkbox" id="ag-growth-active" onchange="calculateAll()"
+                                    class="mt-1 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-sm text-slate-900">Agoda Growth</span>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Program Tambahan / Future</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">Centang jika hotel bergabung dengan program Agoda Growth.</p>
+                                </div>
+                            </label>
+                            <div class="relative flex items-center w-32 self-end sm:self-center">
+                                <input type="number" id="ag-growth-disc" value="0" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- 3. TRIP.COM PANEL (ADDITIVE / ACCUMULATIVE)-->
+                <!-- ========================================== -->
+                <div id="panel-trip" class="hidden space-y-4">
+                    <!-- Commission & Mode Header -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-600 text-white">TRIP.COM</span>
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">Hitungan Additive / Akumulatif</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1.5">Semua diskon promo yang valid dijumlahkan langsung: Total Diskon % = d₁% + d₂% + ...</p>
+                            </div>
+                            <div class="w-full sm:w-40">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Komisi Trip.com</label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="tr-commission" value="15" step="0.1" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Stacking Rule Notice Banner -->
+                    <div id="tr-rule-banner" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-blue-900">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                        <div id="tr-rule-banner-text"></div>
+                    </div>
+
+                    <!-- A & B: Exclusive Stacking Promos (LTD & Campaign) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- A. LTD Promo -->
+                        <div id="tr-card-ltd" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 transition-opacity">
+                            <div class="flex items-start justify-between gap-2">
+                                <label class="flex items-start gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="tr-ltd-active" onchange="handleTripExclusiveToggle('ltd'); calculateAll();"
+                                        class="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                                    <div>
+                                        <span class="font-bold text-sm text-slate-900 block">LTD Promo</span>
+                                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Hanya Stacking + Coin Plus</span>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="relative flex items-center">
+                                <input type="number" id="tr-ltd-disc" value="25" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+
+                        <!-- B. Campaign Promo -->
+                        <div id="tr-card-campaign" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 transition-opacity">
+                            <div class="flex items-start justify-between gap-2">
+                                <label class="flex items-start gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="tr-campaign-active" onchange="handleTripExclusiveToggle('campaign'); calculateAll();"
+                                        class="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                                    <div>
+                                        <span class="font-bold text-sm text-slate-900 block">Campaign Promo</span>
+                                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Hanya Stacking + Coin Plus</span>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="relative flex items-center">
+                                <input type="number" id="tr-campaign-disc" value="20" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- C. Package & Seasonal -->
+                    <div id="tr-card-package" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm transition-opacity">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="checkbox" id="tr-package-active" onchange="calculateAll()"
+                                    class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-bold text-sm text-slate-900">Package & Seasonal</span>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Stacking: Trip Plus & Coin Plus</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">Hanya dapat digabung dengan Trip Plus (Member) dan Coin Plus.</p>
+                                </div>
+                            </label>
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <select id="tr-package-type" onchange="calculateAll()"
+                                    class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900">
+                                    <option value="Package">Package</option>
+                                    <option value="Seasonal">Seasonal</option>
+                                </select>
+                                <div class="relative flex items-center w-28">
+                                    <input type="number" id="tr-package-disc" value="15" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2.5 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- D. Essential Promo (Sub-types + Choice: Stacking Ya / Tidak) -->
+                    <div id="tr-card-essential" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3 transition-opacity">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="checkbox" id="tr-essential-active" checked onchange="calculateAll()"
+                                    class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                                <div>
+                                    <span class="font-bold text-sm text-slate-900">Essential Promo</span>
+                                    <p class="text-xs text-slate-500 mt-0.5">Last Minute, Early Bird, Basic, atau Stay Longer.</p>
+                                </div>
+                            </label>
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <select id="tr-essential-type" onchange="calculateAll()"
+                                    class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900">
+                                    <option value="Last Minute Promo">1. Last Minute Promo</option>
+                                    <option value="Early Bird">2. Early Bird</option>
+                                    <option value="Basic" selected>3. Basic</option>
+                                    <option value="Stay Longer">4. Stay Longer</option>
+                                </select>
+                                <div class="relative flex items-center w-28">
+                                    <input type="number" id="tr-essential-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2.5 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold text-slate-600">Stacking dengan semua promo yang ada?</span>
+                            <div class="inline-flex rounded-lg bg-slate-100 p-1">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="tr-essential-stack" value="yes" checked class="peer sr-only" onchange="calculateAll()">
+                                    <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-700 peer-checked:shadow-xs block transition-all">Ya (Stacking)</span>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="tr-essential-stack" value="no" class="peer sr-only" onchange="calculateAll()">
+                                    <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-rose-700 peer-checked:shadow-xs block transition-all">Tidak (Standalone)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- E. Targeted Promo (Mobile & XPOS) -->
+                    <div id="tr-card-targeted" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3 transition-opacity">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Targeted Promo (Flexible Discount)</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="tr-mobile-active" checked onchange="calculateAll()"
+                                        class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                                    <span class="text-sm font-bold text-slate-800">Mobile Rate</span>
+                                </label>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tr-mobile-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" id="tr-xpos-active" onchange="calculateAll()"
+                                        class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                                    <span class="text-sm font-bold text-slate-800">XPOS</span>
+                                </label>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tr-xpos-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- F. Trip Plus (Member Tier - Flexible %) -->
+                    <div id="tr-card-tripplus" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3 transition-opacity">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm">Trip Plus (Member Tier — Flexible %)</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Pilih tier member Trip.com (otomatis mengisi default & dapat diubah manual).</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select id="tr-member-tier" onchange="syncTripMemberDefault(); calculateAll();"
+                                    class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900">
+                                    <option value="none">None (0%)</option>
+                                    <option value="silver" selected>Silver (10%)</option>
+                                    <option value="gold">Gold (15%)</option>
+                                    <option value="platinum">Platinum (20%)</option>
+                                    <option value="diamond">Diamond (20%)</option>
+                                </select>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tr-member-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2.5 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- G. Coin Plus (Stacks with everything including LTD & Campaign) -->
+                    <div id="tr-card-coinplus" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="checkbox" id="tr-coinplus-active" onchange="calculateAll()"
+                                    class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-sm text-slate-900">Coin Plus</span>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Universal Stacking</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">Dapat digabung dengan semua promo termasuk LTD & Campaign Promo.</p>
+                                </div>
+                            </label>
+                            <div class="relative flex items-center w-32 self-end sm:self-center">
+                                <input type="number" id="tr-coinplus-disc" value="0" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                    class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900">
+                                <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- 4. TRAVELOKA PANEL (ADDITIVE)              -->
+                <!-- ========================================== -->
+                <div id="panel-traveloka" class="hidden space-y-4">
+                    <!-- Commission & Mode Header -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-sky-600 text-white">TRAVELOKA</span>
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">Hitungan Additive / Akumulatif</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1.5">Semua diskon promo & rate channel aktif dijumlahkan langsung: Total Diskon % = d₁% + d₂% + ...</p>
+                            </div>
+                            <div class="w-full sm:w-40">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Komisi Traveloka</label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="tv-commission" value="22" step="0.1" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                                    <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Traveloka Non-Stacking Notice Banner -->
+                    <div id="tv-nonstack-alert" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div id="tv-nonstack-alert-text"></div>
+                    </div>
+
+                    <!-- Promos Section -->
+                    <div class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Promos</h3>
+
+                        <!-- 1. Campaign / Seasonal -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input type="checkbox" id="tv-campaign-active" onchange="calculateAll()"
+                                        class="mt-1 w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300">
+                                    <div>
+                                        <span class="font-bold text-sm text-slate-900">Campaign / Seasonal</span>
+                                        <p class="text-xs text-slate-500 mt-0.5">Promo kampanye atau musiman Traveloka.</p>
+                                    </div>
+                                </label>
+                                <div class="relative flex items-center w-32 self-end sm:self-center">
+                                    <input type="number" id="tv-campaign-disc" value="15" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                                    <span class="absolute right-3 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                            <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-semibold text-slate-600">Stacking dengan semua promo dan rate channel?</span>
+                                <div class="inline-flex rounded-lg bg-slate-100 p-1">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tv-campaign-stack" value="yes" checked class="peer sr-only" onchange="calculateAll()">
+                                        <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-700 peer-checked:shadow-xs block transition-all">Ya (Stacking)</span>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tv-campaign-stack" value="no" class="peer sr-only" onchange="calculateAll()">
+                                        <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-rose-700 peer-checked:shadow-xs block transition-all">Tidak (Standalone)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Essential Promo -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input type="checkbox" id="tv-essential-active" checked onchange="calculateAll()"
+                                        class="mt-1 w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300">
+                                    <div>
+                                        <span class="font-bold text-sm text-slate-900">Essential Promo</span>
+                                        <p class="text-xs text-slate-500 mt-0.5">Basic, Last Minute, Early Bird, atau Stay Longer.</p>
+                                    </div>
+                                </label>
+                                <div class="flex items-center gap-2 self-end sm:self-center">
+                                    <select id="tv-essential-type" onchange="calculateAll()"
+                                        class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                                        <option value="Basic" selected>1. Basic</option>
+                                        <option value="Last Minute">2. Last Minute</option>
+                                        <option value="Early Bird">3. Early Bird</option>
+                                        <option value="Stay Longer">4. Stay Longer</option>
+                                    </select>
+                                    <div class="relative flex items-center w-28">
+                                        <input type="number" id="tv-essential-disc" value="10" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                            class="w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                                        <span class="absolute right-2.5 text-xs font-bold text-slate-400">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-semibold text-slate-600">Stacking dengan promo lain dan rate channel?</span>
+                                <div class="inline-flex rounded-lg bg-slate-100 p-1">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tv-essential-stack" value="yes" checked class="peer sr-only" onchange="calculateAll()">
+                                        <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-emerald-700 peer-checked:shadow-xs block transition-all">Ya (Stacking)</span>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tv-essential-stack" value="no" class="peer sr-only" onchange="calculateAll()">
+                                        <span class="px-3 py-1 rounded-md font-bold text-slate-600 peer-checked:bg-white peer-checked:text-rose-700 peer-checked:shadow-xs block transition-all">Tidak (Standalone)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rate Channels Section -->
+                    <div id="tv-rate-channels-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5 transition-opacity">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Rate Channel (Flexible Discount)</h3>
+                            <span class="text-[11px] text-slate-400">Additive dengan promo stacking</span>
+                        </div>
+
+                        <!-- 1. Platform Discount -->
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-sm font-bold text-slate-800 block">1. Platform Discount</span>
+                                <span class="text-[11px] text-slate-500">Mobile atau Desktop</span>
+                            </div>
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <select id="tv-platform-type" onchange="calculateAll()"
+                                    class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900">
+                                    <option value="none">None</option>
+                                    <option value="Mobile" selected>Mobile</option>
+                                    <option value="Desktop">Desktop</option>
+                                </select>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tv-platform-disc" value="5" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Product Discount -->
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-sm font-bold text-slate-800 block">2. Product Discount</span>
+                                <span class="text-[11px] text-slate-500">Package atau Cross Sell</span>
+                            </div>
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <select id="tv-product-type" onchange="calculateAll()"
+                                    class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900">
+                                    <option value="none" selected>None</option>
+                                    <option value="Package">Package</option>
+                                    <option value="Cross Sell">Cross Sell</option>
+                                </select>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tv-product-disc" value="0" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3 & 4. Geography & Funnel Discount -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- 3. Geography Discount -->
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-sm font-bold text-slate-800 block">3. Geography Discount</span>
+                                    <span class="text-[11px] text-slate-500">Target wilayah/negara</span>
+                                </div>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tv-geo-disc" value="0" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+
+                            <!-- 4. Funnel Discount -->
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-sm font-bold text-slate-800 block">4. Funnel Discount</span>
+                                    <span class="text-[11px] text-slate-500">Traffic / Search funnel</span>
+                                </div>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tv-funnel-disc" value="0" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. Loyalty Discount -->
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <span class="text-sm font-bold text-slate-800 block">5. Loyalty Discount</span>
+                                <span class="text-[11px] text-slate-500">Member Only, Silver, Gold, Platinum, Diamond</span>
+                            </div>
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <select id="tv-loyalty-tier" onchange="calculateAll()"
+                                    class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900">
+                                    <option value="none" selected>None</option>
+                                    <option value="Member Only">Member Only</option>
+                                    <option value="Silver">Silver</option>
+                                    <option value="Gold">Gold</option>
+                                    <option value="Platinum">Platinum</option>
+                                    <option value="Diamond">Diamond</option>
+                                </select>
+                                <div class="relative flex items-center w-24">
+                                    <input type="number" id="tv-loyalty-disc" value="0" step="0.5" min="0" max="100" oninput="calculateAll()"
+                                        class="w-full pl-2.5 pr-6 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900">
+                                    <span class="absolute right-2 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: Sticky Breakdown & Payout Summary (5 cols on lg) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+                    <!-- Summary Header Banner -->
+                    <div id="summary-header" class="bg-[#003580] text-white px-5 py-4 transition-colors duration-300">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-white/75">Rincian Kalkulasi OTA</span>
+                                <h2 id="summary-ota-title" class="text-lg font-extrabold tracking-tight">Booking.com</h2>
+                            </div>
+                            <span id="summary-calc-badge" class="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold backdrop-blur-xs">
+                                Compounding
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Financial Waterfall Breakdown -->
+                    <div class="p-5 space-y-4">
+                        <!-- 1. Harga Awal (BAR) -->
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <span class="text-xs font-semibold text-slate-500">1. Harga Awal (BAR)</span>
+                            <span id="res-bar" class="text-sm font-bold text-slate-900">Rp 1.000.000</span>
+                        </div>
+
+                        <!-- 2. Rincian Potongan Promo -->
+                        <div class="space-y-2 pb-3 border-b border-slate-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500">2. Rincian Potongan Promo</span>
+                                <span id="res-effective-disc" class="text-xs font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-600">
+                                    Total Diskon: 0%
+                                </span>
+                            </div>
+                            <!-- Dynamic Promo Lines -->
+                            <div id="res-promo-list" class="space-y-1.5 pl-2 border-l-2 border-slate-200 text-xs">
+                                <!-- Filled by JS -->
+                            </div>
+                            <div class="flex items-center justify-between pt-1 text-xs font-bold text-rose-600">
+                                <span>Total Potongan Promo</span>
+                                <span id="res-total-promo-rp">- Rp 0</span>
+                            </div>
+                        </div>
+
+                        <!-- 3. Harga Jual Akhir ke Tamu (Selling Rate) -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold text-slate-700 block">3. Harga Jual ke Tamu (Selling Rate)</span>
+                                <span class="text-[11px] text-slate-400">Dasar perhitungan komisi OTA</span>
+                            </div>
+                            <span id="res-selling-rate" class="text-base font-extrabold text-slate-900">Rp 1.000.000</span>
+                        </div>
+
+                        <!-- 4. Potongan Komisi OTA -->
+                        <div class="flex items-center justify-between text-xs pb-3 border-b border-slate-100">
+                            <div>
+                                <span class="font-semibold text-slate-600">4. Komisi OTA (<span id="res-comm-rate">18</span>%)</span>
+                                <span class="block text-[11px] text-slate-400">Dipotong dari Selling Rate</span>
+                            </div>
+                            <span id="res-comm-rp" class="font-bold text-amber-600">- Rp 180.000</span>
+                        </div>
+
+                        <!-- 5. Total Payout Hotel (Gross Payout) -->
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <div>
+                                <span class="text-xs font-bold text-slate-800 block">5. Total Payout Hotel (Gross)</span>
+                                <span class="text-[11px] text-slate-400">Ditransfer OTA sebelum pajak & service</span>
+                            </div>
+                            <span id="res-gross-payout" class="text-base font-extrabold text-indigo-700">Rp 820.000</span>
+                        </div>
+
+                        <!-- 6. Pengurangan Tax & Service & Nett Hotel Revenue -->
+                        <div class="bg-gradient-to-br from-emerald-50 to-teal-50/70 rounded-xl p-4 border border-emerald-200 space-y-2.5">
+                            <div class="flex items-center justify-between text-xs text-emerald-800">
+                                <span class="font-medium">Pengurangan Tax & Service (<span id="res-tax-rate">21</span>% | ÷ <span id="res-tax-div">1.21</span>)</span>
+                                <span id="res-tax-rp" class="font-bold text-emerald-700">- Rp 142.314</span>
+                            </div>
+                            <div class="pt-2 border-t border-emerald-200/80 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-extrabold uppercase tracking-wide text-emerald-900 block">6. Nett Hotel Revenue</span>
+                                    <span class="text-[11px] text-emerald-700">Nett Yield: <strong id="res-nett-yield">67.77%</strong> dari BAR</span>
+                                </div>
+                                <span id="res-nett-revenue" class="text-xl font-black text-emerald-700 tracking-tight">Rp 677.686</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Cross-OTA Comparison Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+                        Perbandingan Langsung 4 OTA (Berdasarkan Pengaturan Aktif Masing-Masing Tab)
+                    </h3>
+                    <p class="text-xs text-slate-500">Membandingkan Selling Rate, Gross Payout, Nett Revenue, dan Nett Yield % secara berdampingan.</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="py-3 px-4">Channel OTA</th>
+                            <th class="py-3 px-4">Metode</th>
+                            <th class="py-3 px-4 text-right">Effective Disc</th>
+                            <th class="py-3 px-4 text-right">Selling Rate (Tamu)</th>
+                            <th class="py-3 px-4 text-right">Komisi</th>
+                            <th class="py-3 px-4 text-right">Gross Payout</th>
+                            <th class="py-3 px-4 text-right bg-emerald-50/60 text-emerald-800">Nett Revenue (÷ <span id="tbl-tax-div">1.21</span>)</th>
+                            <th class="py-3 px-4 text-right bg-emerald-50/60 text-emerald-800">Nett Yield</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                        <!-- Booking.com Row -->
+                        <tr id="cmp-row-booking" onclick="switchTab('booking')" class="cursor-pointer hover:bg-blue-50/40 transition-colors">
+                            <td class="py-3.5 px-4 font-bold text-[#003580] flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-[#003580]"></span> Booking.com
+                            </td>
+                            <td class="py-3.5 px-4 text-xs text-slate-500">Compounding</td>
+                            <td id="cmp-bk-disc" class="py-3.5 px-4 text-right font-semibold text-rose-600">0%</td>
+                            <td id="cmp-bk-sell" class="py-3.5 px-4 text-right font-bold text-slate-900">Rp 0</td>
+                            <td id="cmp-bk-comm" class="py-3.5 px-4 text-right text-slate-600">18%</td>
+                            <td id="cmp-bk-gross" class="py-3.5 px-4 text-right font-bold text-indigo-700">Rp 0</td>
+                            <td id="cmp-bk-nett" class="py-3.5 px-4 text-right font-extrabold text-emerald-700 bg-emerald-50/40">Rp 0</td>
+                            <td id="cmp-bk-yield" class="py-3.5 px-4 text-right font-bold text-emerald-700 bg-emerald-50/40">0%</td>
+                        </tr>
+                        <!-- Agoda Row -->
+                        <tr id="cmp-row-agoda" onclick="switchTab('agoda')" class="cursor-pointer hover:bg-rose-50/40 transition-colors">
+                            <td class="py-3.5 px-4 font-bold text-rose-600 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-rose-600"></span> Agoda
+                            </td>
+                            <td class="py-3.5 px-4 text-xs text-slate-500">Additive</td>
+                            <td id="cmp-ag-disc" class="py-3.5 px-4 text-right font-semibold text-rose-600">0%</td>
+                            <td id="cmp-ag-sell" class="py-3.5 px-4 text-right font-bold text-slate-900">Rp 0</td>
+                            <td id="cmp-ag-comm" class="py-3.5 px-4 text-right text-slate-600">18%</td>
+                            <td id="cmp-ag-gross" class="py-3.5 px-4 text-right font-bold text-indigo-700">Rp 0</td>
+                            <td id="cmp-ag-nett" class="py-3.5 px-4 text-right font-extrabold text-emerald-700 bg-emerald-50/40">Rp 0</td>
+                            <td id="cmp-ag-yield" class="py-3.5 px-4 text-right font-bold text-emerald-700 bg-emerald-50/40">0%</td>
+                        </tr>
+                        <!-- Trip.com Row -->
+                        <tr id="cmp-row-trip" onclick="switchTab('trip')" class="cursor-pointer hover:bg-sky-50/40 transition-colors">
+                            <td class="py-3.5 px-4 font-bold text-blue-600 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-blue-600"></span> Trip.com
+                            </td>
+                            <td class="py-3.5 px-4 text-xs text-slate-500">Additive</td>
+                            <td id="cmp-tr-disc" class="py-3.5 px-4 text-right font-semibold text-rose-600">0%</td>
+                            <td id="cmp-tr-sell" class="py-3.5 px-4 text-right font-bold text-slate-900">Rp 0</td>
+                            <td id="cmp-tr-comm" class="py-3.5 px-4 text-right text-slate-600">15%</td>
+                            <td id="cmp-tr-gross" class="py-3.5 px-4 text-right font-bold text-indigo-700">Rp 0</td>
+                            <td id="cmp-tr-nett" class="py-3.5 px-4 text-right font-extrabold text-emerald-700 bg-emerald-50/40">Rp 0</td>
+                            <td id="cmp-tr-yield" class="py-3.5 px-4 text-right font-bold text-emerald-700 bg-emerald-50/40">0%</td>
+                        </tr>
+                        <!-- Traveloka Row -->
+                        <tr id="cmp-row-traveloka" onclick="switchTab('traveloka')" class="cursor-pointer hover:bg-sky-50/40 transition-colors">
+                            <td class="py-3.5 px-4 font-bold text-sky-600 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-sky-600"></span> Traveloka
+                            </td>
+                            <td class="py-3.5 px-4 text-xs text-slate-500">Additive</td>
+                            <td id="cmp-tv-disc" class="py-3.5 px-4 text-right font-semibold text-rose-600">0%</td>
+                            <td id="cmp-tv-sell" class="py-3.5 px-4 text-right font-bold text-slate-900">Rp 0</td>
+                            <td id="cmp-tv-comm" class="py-3.5 px-4 text-right text-slate-600">22%</td>
+                            <td id="cmp-tv-gross" class="py-3.5 px-4 text-right font-bold text-indigo-700">Rp 0</td>
+                            <td id="cmp-tv-nett" class="py-3.5 px-4 text-right font-extrabold text-emerald-700 bg-emerald-50/40">Rp 0</td>
+                            <td id="cmp-tv-yield" class="py-3.5 px-4 text-right font-bold text-emerald-700 bg-emerald-50/40">0%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center text-xs text-slate-400">
+        OTA Revenue & Payout Calculator • Revenue Management, <em class="italic">by Lubis</em> • Perhitungan estimasi berdasarkan aturan promo stacking masing-masing channel.
+    </footer>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State
+        let activeTab = 'booking';
+        let latestResults = {
+            booking: null,
+            agoda: null,
+            trip: null,
+            traveloka: null
+        };
+
+        // Format currency in IDR
+        function formatIDR(amount) {
+            const rounded = Math.round(amount);
+            return 'Rp ' + rounded.toLocaleString('id-ID');
+        }
+
+        // Format percentage cleanly
+        function formatPct(val) {
+            return Number(val.toFixed(2)) + '%';
+        }
+
+        // Parse BAR input with thousand separators
+        function getBarValue() {
+            const raw = document.getElementById('global-bar').value.replace(/\D/g, '');
+            return parseFloat(raw) || 0;
+        }
+
+        // Handle BAR input formatting as user types
+        function handleBarInput(el) {
+            const raw = el.value.replace(/\D/g, '');
+            if (raw === '') {
+                el.value = '0';
+            } else {
+                el.value = parseInt(raw, 10).toLocaleString('id-ID');
+            }
+            calculateAll();
+        }
+
+        // Helper to select a radio button programmatically
+        function selectRadio(name, value) {
+            const radio = document.querySelector(`input[name="${name}"][value="${value}"]`);
+            if (radio) radio.checked = true;
+        }
+
+        // Switch OTA Tabs
+        function switchTab(tab) {
+            activeTab = tab;
+
+            const tabs = ['booking', 'agoda', 'trip', 'traveloka'];
+            const styles = {
+                booking: {
+                    activeBtn: 'bg-[#003580] text-white ring-2 ring-[#003580] ring-offset-2',
+                    badge: 'bg-white/20 text-white',
+                    headerBg: 'bg-[#003580]',
+                    title: 'Booking.com',
+                    method: 'Compounding'
+                },
+                agoda: {
+                    activeBtn: 'bg-rose-600 text-white ring-2 ring-rose-600 ring-offset-2',
+                    badge: 'bg-white/20 text-white',
+                    headerBg: 'bg-rose-600',
+                    title: 'Agoda',
+                    method: 'Additive'
+                },
+                trip: {
+                    activeBtn: 'bg-blue-600 text-white ring-2 ring-blue-600 ring-offset-2',
+                    badge: 'bg-white/20 text-white',
+                    headerBg: 'bg-blue-600',
+                    title: 'Trip.com',
+                    method: 'Additive'
+                },
+                traveloka: {
+                    activeBtn: 'bg-sky-600 text-white ring-2 ring-sky-600 ring-offset-2',
+                    badge: 'bg-white/20 text-white',
+                    headerBg: 'bg-sky-600',
+                    title: 'Traveloka',
+                    method: 'Additive'
+                }
+            };
+
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                const badge = btn.querySelector('span:last-child');
+
+                if (t === tab) {
+                    btn.className = `flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl font-bold text-sm transition-all shadow-sm ${styles[t].activeBtn}`;
+                    btn.setAttribute('aria-selected', 'true');
+                    badge.className = `text-[11px] font-medium px-2 py-0.5 rounded-full ${styles[t].badge}`;
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'flex-1 sm:flex-none flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl font-bold text-sm transition-all bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+                    btn.setAttribute('aria-selected', 'false');
+                    badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+                    panel.classList.add('hidden');
+                }
+            });
+
+            // Update Summary Header Theme
+            const header = document.getElementById('summary-header');
+            header.className = `${styles[tab].headerBg} text-white px-5 py-4 transition-colors duration-300`;
+            document.getElementById('summary-ota-title').textContent = styles[tab].title;
+            document.getElementById('summary-calc-badge').textContent = styles[tab].method;
+
+            renderActiveSummary();
+        }
+
+        // Update Booking.com UI visibility based on Promo Type
+        function updateBookingUI() {
+            const promoType = document.querySelector('input[name="bk-promo-type"]:checked').value;
+            const boxDeep = document.getElementById('bk-box-deep');
+            const boxSeasonal = document.getElementById('bk-box-seasonal');
+            const boxEssential = document.getElementById('bk-box-essential');
+            const boxGenius = document.getElementById('bk-box-genius');
+
+            boxDeep.classList.add('hidden');
+            boxSeasonal.classList.add('hidden');
+            boxEssential.classList.add('hidden');
+            boxGenius.classList.add('hidden');
+
+            if (promoType === 'deep') {
+                boxDeep.classList.remove('hidden');
+            } else if (promoType === 'seasonal') {
+                boxSeasonal.classList.remove('hidden');
+                boxGenius.classList.remove('hidden');
+            } else if (promoType === 'essential') {
+                boxEssential.classList.remove('hidden');
+                boxGenius.classList.remove('hidden');
+            }
+        }
+
+        function syncBookingEssentialDefault() {
+            // Keeps user flexible input intact while allowing type switch
+        }
+
+        // Handle Trip.com Exclusive Toggle (LTD vs Campaign)
+        function handleTripExclusiveToggle(source) {
+            const ltdCheck = document.getElementById('tr-ltd-active');
+            const campCheck = document.getElementById('tr-campaign-active');
+
+            // LTD and Campaign cannot stack with each other
+            if (source === 'ltd' && ltdCheck.checked) {
+                campCheck.checked = false;
+            } else if (source === 'campaign' && campCheck.checked) {
+                ltdCheck.checked = false;
+            }
+        }
+
+        // Sync Trip.com Member Tier default percentage
+        function syncTripMemberDefault() {
+            const tier = document.getElementById('tr-member-tier').value;
+            const defaults = { none: 0, silver: 10, gold: 15, platinum: 20, diamond: 20 };
+            document.getElementById('tr-member-disc').value = defaults[tier] ?? 0;
+        }
+
+        // ==========================================
+        // CALCULATION ENGINE: 1. BOOKING.COM (COMPOUNDING)
+        // ==========================================
+        function calculateBooking(bar, taxRate) {
+            const commRate = Math.max(0, parseFloat(document.getElementById('bk-commission').value) || 0);
+            const promoType = document.querySelector('input[name="bk-promo-type"]:checked').value;
+
+            let currentPrice = bar;
+            const promoSteps = [];
+
+            const applyStep = (label, pct) => {
+                const cleanPct = Math.max(0, Math.min(100, pct));
+                if (cleanPct <= 0) return;
+                const amount = currentPrice * (cleanPct / 100);
+                currentPrice -= amount;
+                promoSteps.push({ label, pct: cleanPct, amount });
+            };
+
+            if (promoType === 'deep') {
+                const deepDisc = parseFloat(document.getElementById('bk-deep-disc').value) || 0;
+                applyStep('Deep Promo (Standalone)', deepDisc);
+            } else if (promoType === 'seasonal') {
+                const seasDisc = parseFloat(document.getElementById('bk-seasonal-disc').value) || 0;
+                applyStep('Seasonal / Campaign', seasDisc);
+
+                // Compounding with Genius
+                const geniusTier = document.querySelector('input[name="bk-genius-tier"]:checked').value;
+                if (geniusTier !== '0') {
+                    const gVal = parseFloat(document.getElementById(`bk-genius-${geniusTier}-val`).value) || 0;
+                    applyStep(`Genius Level ${geniusTier} (Compounding)`, gVal);
+                }
+            } else if (promoType === 'essential') {
+                const essType = document.getElementById('bk-essential-type').value;
+                const essDisc = parseFloat(document.getElementById('bk-essential-disc').value) || 0;
+                applyStep(`Essential: ${essType}`, essDisc);
+
+                // Compounding with Mobile
+                if (document.getElementById('bk-mobile-active').checked) {
+                    const mobDisc = parseFloat(document.getElementById('bk-mobile-disc').value) || 0;
+                    applyStep('Mobile Rate (Compounding)', mobDisc);
+                }
+
+                // Compounding with Genius
+                const geniusTier = document.querySelector('input[name="bk-genius-tier"]:checked').value;
+                if (geniusTier !== '0') {
+                    const gVal = parseFloat(document.getElementById(`bk-genius-${geniusTier}-val`).value) || 0;
+                    applyStep(`Genius Level ${geniusTier} (Compounding)`, gVal);
+                }
+            }
+
+            const sellingRate = Math.max(0, currentPrice);
+            const totalPromoRp = bar - sellingRate;
+            const effectiveDiscPct = bar > 0 ? (totalPromoRp / bar) * 100 : 0;
+            const commRp = sellingRate * (commRate / 100);
+            const grossPayout = sellingRate - commRp;
+            const divisor = 1 + (taxRate / 100);
+            const nettRevenue = divisor > 0 ? grossPayout / divisor : grossPayout;
+            const taxRp = grossPayout - nettRevenue;
+            const nettYieldPct = bar > 0 ? (nettRevenue / bar) * 100 : 0;
+
+            return {
+                ota: 'Booking.com',
+                method: 'Compounding',
+                bar,
+                promoSteps,
+                totalPromoRp,
+                effectiveDiscPct,
+                sellingRate,
+                commRate,
+                commRp,
+                grossPayout,
+                taxRate,
+                divisor,
+                taxRp,
+                nettRevenue,
+                nettYieldPct
+            };
+        }
+
+        // ==========================================
+        // CALCULATION ENGINE: 2. AGODA (ADDITIVE)
+        // ==========================================
+        function calculateAgoda(bar, taxRate) {
+            const commRate = Math.max(0, parseFloat(document.getElementById('ag-commission').value) || 0);
+
+            const deepActive = document.getElementById('ag-deep-active').checked;
+            const deepDisc = parseFloat(document.getElementById('ag-deep-disc').value) || 0;
+
+            const seasActive = document.getElementById('ag-seasonal-active').checked;
+            const seasDisc = parseFloat(document.getElementById('ag-seasonal-disc').value) || 0;
+            const seasStack = document.querySelector('input[name="ag-seasonal-stack"]:checked').value === 'yes';
+
+            const essActive = document.getElementById('ag-essential-active').checked;
+            const essType = document.getElementById('ag-essential-type').value;
+            const essDisc = parseFloat(document.getElementById('ag-essential-disc').value) || 0;
+            const essStack = document.querySelector('input[name="ag-essential-stack"]:checked').value === 'yes';
+
+            const mobActive = document.getElementById('ag-mobile-active').checked;
+            const mobDisc = parseFloat(document.getElementById('ag-mobile-disc').value) || 0;
+
+            const maxActive = document.getElementById('ag-maxgain-active').checked;
+            const maxDisc = parseFloat(document.getElementById('ag-maxgain-disc').value) || 0;
+
+            const growthActive = document.getElementById('ag-growth-active').checked;
+            const growthDisc = parseFloat(document.getElementById('ag-growth-disc').value) || 0;
+
+            const promoSteps = [];
+            const nonStackAlert = document.getElementById('ag-nonstack-alert');
+
+            // Check if any active promo has Stacking = Tidak
+            if (seasActive && !seasStack) {
+                nonStackAlert.classList.remove('hidden');
+                if (seasDisc > 0) promoSteps.push({ label: 'Seasonal / Campaign (Non-Stacking)', pct: seasDisc, amount: bar * (seasDisc / 100) });
+            } else if (essActive && !essStack) {
+                nonStackAlert.classList.remove('hidden');
+                if (essDisc > 0) promoSteps.push({ label: `Essential: ${essType} (Non-Stacking)`, pct: essDisc, amount: bar * (essDisc / 100) });
+            } else {
+                nonStackAlert.classList.add('hidden');
+                // All active promos stack additively
+                if (deepActive && deepDisc > 0) promoSteps.push({ label: 'Deep Promo', pct: deepDisc, amount: bar * (deepDisc / 100) });
+                if (seasActive && seasDisc > 0) promoSteps.push({ label: 'Seasonal / Campaign', pct: seasDisc, amount: bar * (seasDisc / 100) });
+                if (essActive && essDisc > 0) promoSteps.push({ label: `Essential: ${essType}`, pct: essDisc, amount: bar * (essDisc / 100) });
+                if (mobActive && mobDisc > 0) promoSteps.push({ label: 'Targeted: Mobile Rate', pct: mobDisc, amount: bar * (mobDisc / 100) });
+                if (maxActive && maxDisc > 0) promoSteps.push({ label: 'Targeted: Max Gain', pct: maxDisc, amount: bar * (maxDisc / 100) });
+                if (growthActive && growthDisc > 0) promoSteps.push({ label: 'Agoda Growth', pct: growthDisc, amount: bar * (growthDisc / 100) });
+            }
+
+            const rawSumPct = promoSteps.reduce((acc, item) => acc + item.pct, 0);
+            const effectiveDiscPct = Math.min(100, rawSumPct);
+            const totalPromoRp = bar * (effectiveDiscPct / 100);
+            const sellingRate = Math.max(0, bar - totalPromoRp);
+
+            const commRp = sellingRate * (commRate / 100);
+            const grossPayout = sellingRate - commRp;
+            const divisor = 1 + (taxRate / 100);
+            const nettRevenue = divisor > 0 ? grossPayout / divisor : grossPayout;
+            const taxRp = grossPayout - nettRevenue;
+            const nettYieldPct = bar > 0 ? (nettRevenue / bar) * 100 : 0;
+
+            return {
+                ota: 'Agoda',
+                method: 'Additive',
+                bar,
+                promoSteps,
+                totalPromoRp,
+                effectiveDiscPct,
+                sellingRate,
+                commRate,
+                commRp,
+                grossPayout,
+                taxRate,
+                divisor,
+                taxRp,
+                nettRevenue,
+                nettYieldPct
+            };
+        }
+
+        // ==========================================
+        // CALCULATION ENGINE: 3. TRIP.COM (ADDITIVE)
+        // ==========================================
+        function calculateTrip(bar, taxRate) {
+            const commRate = Math.max(0, parseFloat(document.getElementById('tr-commission').value) || 0);
+
+            const ltdActive = document.getElementById('tr-ltd-active').checked;
+            const ltdDisc = parseFloat(document.getElementById('tr-ltd-disc').value) || 0;
+
+            const campActive = document.getElementById('tr-campaign-active').checked;
+            const campDisc = parseFloat(document.getElementById('tr-campaign-disc').value) || 0;
+
+            const pkgActive = document.getElementById('tr-package-active').checked;
+            const pkgType = document.getElementById('tr-package-type').value;
+            const pkgDisc = parseFloat(document.getElementById('tr-package-disc').value) || 0;
+
+            const essActive = document.getElementById('tr-essential-active').checked;
+            const essType = document.getElementById('tr-essential-type').value;
+            const essDisc = parseFloat(document.getElementById('tr-essential-disc').value) || 0;
+            const essStack = document.querySelector('input[name="tr-essential-stack"]:checked').value === 'yes';
+
+            const mobActive = document.getElementById('tr-mobile-active').checked;
+            const mobDisc = parseFloat(document.getElementById('tr-mobile-disc').value) || 0;
+
+            const xposActive = document.getElementById('tr-xpos-active').checked;
+            const xposDisc = parseFloat(document.getElementById('tr-xpos-disc').value) || 0;
+
+            const memberTier = document.getElementById('tr-member-tier').value;
+            const memberDisc = memberTier !== 'none' ? (parseFloat(document.getElementById('tr-member-disc').value) || 0) : 0;
+            const memberLabel = memberTier !== 'none' ? `Trip Plus (${memberTier.charAt(0).toUpperCase() + memberTier.slice(1)})` : '';
+
+            const coinActive = document.getElementById('tr-coinplus-active').checked;
+            const coinDisc = parseFloat(document.getElementById('tr-coinplus-disc').value) || 0;
+
+            // Visual dimming for locked cards under LTD / Campaign
+            const cardPkg = document.getElementById('tr-card-package');
+            const cardEss = document.getElementById('tr-card-essential');
+            const cardTgt = document.getElementById('tr-card-targeted');
+            const cardTrp = document.getElementById('tr-card-tripplus');
+            const banner = document.getElementById('tr-rule-banner');
+            const bannerText = document.getElementById('tr-rule-banner-text');
+
+            const promoSteps = [];
+
+            if (ltdActive) {
+                // Rule: LTD Promo ONLY stacks with Coin Plus
+                [cardPkg, cardEss, cardTgt, cardTrp].forEach(c => c.classList.add('opacity-45'));
+                banner.classList.remove('hidden');
+                bannerText.innerHTML = '<strong>Aturan LTD Promo Aktif:</strong> LTD Promo hanya dapat stacking dengan <strong>Coin Plus</strong>. Promo lain otomatis tidak dihitung.';
+
+                if (ltdDisc > 0) promoSteps.push({ label: 'LTD Promo', pct: ltdDisc, amount: bar * (ltdDisc / 100) });
+                if (coinActive && coinDisc > 0) promoSteps.push({ label: 'Coin Plus', pct: coinDisc, amount: bar * (coinDisc / 100) });
+
+            } else if (campActive) {
+                // Rule: Campaign Promo ONLY stacks with Coin Plus
+                [cardPkg, cardEss, cardTgt, cardTrp].forEach(c => c.classList.add('opacity-45'));
+                banner.classList.remove('hidden');
+                bannerText.innerHTML = '<strong>Aturan Campaign Promo Aktif:</strong> Campaign Promo hanya dapat stacking dengan <strong>Coin Plus</strong>. Promo lain otomatis tidak dihitung.';
+
+                if (campDisc > 0) promoSteps.push({ label: 'Campaign Promo', pct: campDisc, amount: bar * (campDisc / 100) });
+                if (coinActive && coinDisc > 0) promoSteps.push({ label: 'Coin Plus', pct: coinDisc, amount: bar * (coinDisc / 100) });
+
+            } else {
+                [cardPkg, cardEss, cardTgt, cardTrp].forEach(c => c.classList.remove('opacity-45'));
+
+                // Check Essential Non-Stacking option
+                if (essActive && !essStack) {
+                    banner.classList.remove('hidden');
+                    bannerText.innerHTML = '<strong>Essential Non-Stacking Aktif:</strong> Essential dipilih <strong>"Tidak Stacking"</strong>, sehingga berdiri sendiri tanpa promo lain.';
+                    if (essDisc > 0) promoSteps.push({ label: `Essential: ${essType} (Non-Stacking)`, pct: essDisc, amount: bar * (essDisc / 100) });
+                } else {
+                    // Normal Additive Rules:
+                    // Package & Seasonal stacks with Trip Plus & Coin Plus
+                    // Essential (if Ya) stacks with all available promos (Targeted, Trip Plus, Coin Plus)
+                    if (pkgActive && !essActive && (mobActive || xposActive)) {
+                        banner.classList.remove('hidden');
+                        bannerText.innerHTML = '<strong>Aturan Package & Seasonal:</strong> Package & Seasonal hanya stacking dengan <strong>Trip Plus (Member)</strong> dan <strong>Coin Plus</strong> (Targeted Promo tidak ikut terhitung kecuali Essential Stacking aktif).';
+                    } else {
+                        banner.classList.add('hidden');
+                    }
+
+                    if (pkgActive && pkgDisc > 0) promoSteps.push({ label: `Package & Seasonal (${pkgType})`, pct: pkgDisc, amount: bar * (pkgDisc / 100) });
+                    if (essActive && essDisc > 0) promoSteps.push({ label: `Essential: ${essType}`, pct: essDisc, amount: bar * (essDisc / 100) });
+
+                    // Targeted Promo applies when Essential is active (stacking=yes) or standalone targeted
+                    if (essActive || !pkgActive) {
+                        if (mobActive && mobDisc > 0) promoSteps.push({ label: 'Targeted: Mobile Rate', pct: mobDisc, amount: bar * (mobDisc / 100) });
+                        if (xposActive && xposDisc > 0) promoSteps.push({ label: 'Targeted: XPOS', pct: xposDisc, amount: bar * (xposDisc / 100) });
+                    }
+
+                    // Trip Plus & Coin Plus stack with Package & Seasonal and Essential
+                    if (memberTier !== 'none' && memberDisc > 0) {
+                        promoSteps.push({ label: memberLabel, pct: memberDisc, amount: bar * (memberDisc / 100) });
+                    }
+                    if (coinActive && coinDisc > 0) {
+                        promoSteps.push({ label: 'Coin Plus', pct: coinDisc, amount: bar * (coinDisc / 100) });
+                    }
+                }
+            }
+
+            const rawSumPct = promoSteps.reduce((acc, item) => acc + item.pct, 0);
+            const effectiveDiscPct = Math.min(100, rawSumPct);
+            const totalPromoRp = bar * (effectiveDiscPct / 100);
+            const sellingRate = Math.max(0, bar - totalPromoRp);
+
+            const commRp = sellingRate * (commRate / 100);
+            const grossPayout = sellingRate - commRp;
+            const divisor = 1 + (taxRate / 100);
+            const nettRevenue = divisor > 0 ? grossPayout / divisor : grossPayout;
+            const taxRp = grossPayout - nettRevenue;
+            const nettYieldPct = bar > 0 ? (nettRevenue / bar) * 100 : 0;
+
+            return {
+                ota: 'Trip.com',
+                method: 'Additive',
+                bar,
+                promoSteps,
+                totalPromoRp,
+                effectiveDiscPct,
+                sellingRate,
+                commRate,
+                commRp,
+                grossPayout,
+                taxRate,
+                divisor,
+                taxRp,
+                nettRevenue,
+                nettYieldPct
+            };
+        }
+
+        // ==========================================
+        // CALCULATION ENGINE: 4. TRAVELOKA (ADDITIVE)
+        // ==========================================
+        function calculateTraveloka(bar, taxRate) {
+            const commRate = Math.max(0, parseFloat(document.getElementById('tv-commission').value) || 0);
+
+            const campActive = document.getElementById('tv-campaign-active').checked;
+            const campDisc = parseFloat(document.getElementById('tv-campaign-disc').value) || 0;
+            const campStack = document.querySelector('input[name="tv-campaign-stack"]:checked').value === 'yes';
+
+            const essActive = document.getElementById('tv-essential-active').checked;
+            const essType = document.getElementById('tv-essential-type').value;
+            const essDisc = parseFloat(document.getElementById('tv-essential-disc').value) || 0;
+            const essStack = document.querySelector('input[name="tv-essential-stack"]:checked').value === 'yes';
+
+            const platType = document.getElementById('tv-platform-type').value;
+            const platDisc = platType !== 'none' ? (parseFloat(document.getElementById('tv-platform-disc').value) || 0) : 0;
+
+            const prodType = document.getElementById('tv-product-type').value;
+            const prodDisc = prodType !== 'none' ? (parseFloat(document.getElementById('tv-product-disc').value) || 0) : 0;
+
+            const geoDisc = parseFloat(document.getElementById('tv-geo-disc').value) || 0;
+            const funnelDisc = parseFloat(document.getElementById('tv-funnel-disc').value) || 0;
+
+            const loyaltyTier = document.getElementById('tv-loyalty-tier').value;
+            const loyaltyDisc = loyaltyTier !== 'none' ? (parseFloat(document.getElementById('tv-loyalty-disc').value) || 0) : 0;
+
+            const banner = document.getElementById('tv-nonstack-alert');
+            const bannerText = document.getElementById('tv-nonstack-alert-text');
+            const rcCard = document.getElementById('tv-rate-channels-card');
+            const promoSteps = [];
+
+            if (campActive && !campStack) {
+                banner.classList.remove('hidden');
+                bannerText.innerHTML = '<strong>Campaign / Seasonal Non-Stacking Aktif:</strong> Dipilih <strong>"Tidak Stacking"</strong>, sehingga tidak digabung dengan promo lain maupun Rate Channel.';
+                rcCard.classList.add('opacity-45');
+                if (campDisc > 0) promoSteps.push({ label: 'Campaign / Seasonal (Non-Stacking)', pct: campDisc, amount: bar * (campDisc / 100) });
+            } else if (essActive && !essStack) {
+                banner.classList.remove('hidden');
+                bannerText.innerHTML = '<strong>Essential Promo Non-Stacking Aktif:</strong> Dipilih <strong>"Tidak Stacking"</strong>, sehingga tidak digabung dengan promo lain maupun Rate Channel.';
+                rcCard.classList.add('opacity-45');
+                if (essDisc > 0) promoSteps.push({ label: `Essential: ${essType} (Non-Stacking)`, pct: essDisc, amount: bar * (essDisc / 100) });
+            } else {
+                banner.classList.add('hidden');
+                rcCard.classList.remove('opacity-45');
+
+                if (campActive && campDisc > 0) promoSteps.push({ label: 'Campaign / Seasonal', pct: campDisc, amount: bar * (campDisc / 100) });
+                if (essActive && essDisc > 0) promoSteps.push({ label: `Essential: ${essType}`, pct: essDisc, amount: bar * (essDisc / 100) });
+                if (platType !== 'none' && platDisc > 0) promoSteps.push({ label: `Platform: ${platType}`, pct: platDisc, amount: bar * (platDisc / 100) });
+                if (prodType !== 'none' && prodDisc > 0) promoSteps.push({ label: `Product: ${prodType}`, pct: prodDisc, amount: bar * (prodDisc / 100) });
+                if (geoDisc > 0) promoSteps.push({ label: 'Geography Discount', pct: geoDisc, amount: bar * (geoDisc / 100) });
+                if (funnelDisc > 0) promoSteps.push({ label: 'Funnel Discount', pct: funnelDisc, amount: bar * (funnelDisc / 100) });
+                if (loyaltyTier !== 'none' && loyaltyDisc > 0) promoSteps.push({ label: `Loyalty: ${loyaltyTier}`, pct: loyaltyDisc, amount: bar * (loyaltyDisc / 100) });
+            }
+
+            const rawSumPct = promoSteps.reduce((acc, item) => acc + item.pct, 0);
+            const effectiveDiscPct = Math.min(100, rawSumPct);
+            const totalPromoRp = bar * (effectiveDiscPct / 100);
+            const sellingRate = Math.max(0, bar - totalPromoRp);
+
+            const commRp = sellingRate * (commRate / 100);
+            const grossPayout = sellingRate - commRp;
+            const divisor = 1 + (taxRate / 100);
+            const nettRevenue = divisor > 0 ? grossPayout / divisor : grossPayout;
+            const taxRp = grossPayout - nettRevenue;
+            const nettYieldPct = bar > 0 ? (nettRevenue / bar) * 100 : 0;
+
+            return {
+                ota: 'Traveloka',
+                method: 'Additive',
+                bar,
+                promoSteps,
+                totalPromoRp,
+                effectiveDiscPct,
+                sellingRate,
+                commRate,
+                commRp,
+                grossPayout,
+                taxRate,
+                divisor,
+                taxRp,
+                nettRevenue,
+                nettYieldPct
+            };
+        }
+
+        // Master Calculation & UI Update
+        function calculateAll() {
+            const bar = getBarValue();
+            const taxRate = Math.max(0, parseFloat(document.getElementById('global-tax').value) || 0);
+            const divisor = 1 + (taxRate / 100);
+
+            // Update global helper displays
+            document.getElementById('tax-divisor-preview').textContent = divisor.toFixed(2);
+            document.getElementById('tax-formula-rate').textContent = taxRate;
+            document.getElementById('tbl-tax-div').textContent = divisor.toFixed(2);
+
+            // Compute all 4 OTAs
+            latestResults.booking = calculateBooking(bar, taxRate);
+            latestResults.agoda = calculateAgoda(bar, taxRate);
+            latestResults.trip = calculateTrip(bar, taxRate);
+            latestResults.traveloka = calculateTraveloka(bar, taxRate);
+
+            renderActiveSummary();
+            renderComparisonTable();
+        }
+
+        // Render Sticky Summary Card for currently selected OTA
+        function renderActiveSummary() {
+            const data = latestResults[activeTab];
+            if (!data) return;
+
+            document.getElementById('res-bar').textContent = formatIDR(data.bar);
+            document.getElementById('res-effective-disc').textContent = `Effective Disc: ${formatPct(data.effectiveDiscPct)}`;
+
+            const promoListEl = document.getElementById('res-promo-list');
+            if (data.promoSteps.length === 0) {
+                promoListEl.innerHTML = `<div class="text-slate-400 italic py-0.5">Tidak ada promo aktif (Harga BAR penuh)</div>`;
+            } else {
+                promoListEl.innerHTML = data.promoSteps.map(step => `
+                    <div class="flex items-center justify-between text-slate-600">
+                        <span>${step.label} <span class="font-bold text-slate-800">(${formatPct(step.pct)})</span></span>
+                        <span class="font-medium text-rose-600">- ${formatIDR(step.amount)}</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('res-total-promo-rp').textContent = `- ${formatIDR(data.totalPromoRp)}`;
+            document.getElementById('res-selling-rate').textContent = formatIDR(data.sellingRate);
+            document.getElementById('res-comm-rate').textContent = data.commRate;
+            document.getElementById('res-comm-rp').textContent = `- ${formatIDR(data.commRp)}`;
+            document.getElementById('res-gross-payout').textContent = formatIDR(data.grossPayout);
+            document.getElementById('res-tax-rate').textContent = data.taxRate;
+            document.getElementById('res-tax-div').textContent = data.divisor.toFixed(2);
+            document.getElementById('res-tax-rp').textContent = `- ${formatIDR(data.taxRp)}`;
+            document.getElementById('res-nett-revenue').textContent = formatIDR(data.nettRevenue);
+            document.getElementById('res-nett-yield').textContent = formatPct(data.nettYieldPct);
+        }
+
+        // Render Comparison Table across all 4 OTAs
+        function renderComparisonTable() {
+            const map = [
+                { key: 'booking', prefix: 'bk' },
+                { key: 'agoda', prefix: 'ag' },
+                { key: 'trip', prefix: 'tr' },
+                { key: 'traveloka', prefix: 'tv' }
+            ];
+
+            map.forEach(({ key, prefix }) => {
+                const d = latestResults[key];
+                if (!d) return;
+                document.getElementById(`cmp-${prefix}-disc`).textContent = formatPct(d.effectiveDiscPct);
+                document.getElementById(`cmp-${prefix}-sell`).textContent = formatIDR(d.sellingRate);
+                document.getElementById(`cmp-${prefix}-comm`).textContent = `${d.commRate}%`;
+                document.getElementById(`cmp-${prefix}-gross`).textContent = formatIDR(d.grossPayout);
+                document.getElementById(`cmp-${prefix}-nett`).textContent = formatIDR(d.nettRevenue);
+                document.getElementById(`cmp-${prefix}-yield`).textContent = formatPct(d.nettYieldPct);
+
+                const row = document.getElementById(`cmp-row-${key}`);
+                if (key === activeTab) {
+                    row.classList.add('bg-indigo-50/40');
+                } else {
+                    row.classList.remove('bg-indigo-50/40');
+                }
+            });
+        }
+
+        // Show Toast Message
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // Copy active OTA summary to clipboard
+        function copySummaryToClipboard() {
+            const d = latestResults[activeTab];
+            if (!d) return;
+
+            const promoLines = d.promoSteps.length > 0
+                ? d.promoSteps.map(s => `  • ${s.label} (${formatPct(s.pct)}): -${formatIDR(s.amount)}`).join('\n')
+                : '  • Tidak ada promo aktif';
+
+            const text = [
+                `=== RINCIAN KALKULASI ${d.ota.toUpperCase()} (${d.method}) ===`,
+                `Harga Awal (BAR)   : ${formatIDR(d.bar)}`,
+                `Rincian Promo      :`,
+                promoLines,
+                `Effective Discount : ${formatPct(d.effectiveDiscPct)} (-${formatIDR(d.totalPromoRp)})`,
+                `Selling Rate (Tamu): ${formatIDR(d.sellingRate)}`,
+                `Komisi OTA (${d.commRate}%)  : -${formatIDR(d.commRp)}`,
+                `Total Gross Payout : ${formatIDR(d.grossPayout)}`,
+                `Tax & Service (${d.taxRate}% / ÷${d.divisor.toFixed(2)}): -${formatIDR(d.taxRp)}`,
+                `NETT HOTEL REVENUE : ${formatIDR(d.nettRevenue)} (Yield: ${formatPct(d.nettYieldPct)} dari BAR)`
+            ].join('\n');
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast(`Rincian ${d.ota} berhasil disalin ke clipboard!`);
+        }
+
+        // Reset all fields to initial defaults
+        function resetAllDefaults() {
+            document.getElementById('global-bar').value = '1.000.000';
+            document.getElementById('global-tax').value = '21';
+
+            // Booking.com defaults
+            document.getElementById('bk-commission').value = '18';
+            selectRadio('bk-promo-type', 'essential');
+            document.getElementById('bk-deep-disc').value = '25';
+            document.getElementById('bk-seasonal-disc').value = '15';
+            document.getElementById('bk-essential-type').value = 'Basic';
+            document.getElementById('bk-essential-disc').value = '10';
+            document.getElementById('bk-mobile-active').checked = true;
+            document.getElementById('bk-mobile-disc').value = '15';
+            selectRadio('bk-genius-tier', '1');
+            document.getElementById('bk-genius-1-val').value = '10';
+            document.getElementById('bk-genius-2-val').value = '15';
+            document.getElementById('bk-genius-3-val').value = '20';
+            updateBookingUI();
+
+            // Agoda defaults
+            document.getElementById('ag-commission').value = '18';
+            document.getElementById('ag-deep-active').checked = false;
+            document.getElementById('ag-deep-disc').value = '20';
+            document.getElementById('ag-seasonal-active').checked = true;
+            document.getElementById('ag-seasonal-disc').value = '15';
+            selectRadio('ag-seasonal-stack', 'yes');
+            document.getElementById('ag-essential-active').checked = true;
+            document.getElementById('ag-essential-type').value = 'Basic';
+            document.getElementById('ag-essential-disc').value = '10';
+            selectRadio('ag-essential-stack', 'yes');
+            document.getElementById('ag-mobile-active').checked = true;
+            document.getElementById('ag-mobile-disc').value = '10';
+            document.getElementById('ag-maxgain-active').checked = false;
+            document.getElementById('ag-maxgain-disc').value = '10';
+            document.getElementById('ag-growth-active').checked = false;
+            document.getElementById('ag-growth-disc').value = '0';
+
+            // Trip.com defaults
+            document.getElementById('tr-commission').value = '15';
+            document.getElementById('tr-ltd-active').checked = false;
+            document.getElementById('tr-ltd-disc').value = '25';
+            document.getElementById('tr-campaign-active').checked = false;
+            document.getElementById('tr-campaign-disc').value = '20';
+            document.getElementById('tr-package-active').checked = false;
+            document.getElementById('tr-package-type').value = 'Package';
+            document.getElementById('tr-package-disc').value = '15';
+            document.getElementById('tr-essential-active').checked = true;
+            document.getElementById('tr-essential-type').value = 'Basic';
+            document.getElementById('tr-essential-disc').value = '10';
+            selectRadio('tr-essential-stack', 'yes');
+            document.getElementById('tr-mobile-active').checked = true;
+            document.getElementById('tr-mobile-disc').value = '10';
+            document.getElementById('tr-xpos-active').checked = false;
+            document.getElementById('tr-xpos-disc').value = '10';
+            document.getElementById('tr-member-tier').value = 'silver';
+            document.getElementById('tr-member-disc').value = '10';
+            document.getElementById('tr-coinplus-active').checked = false;
+            document.getElementById('tr-coinplus-disc').value = '0';
+
+            // Traveloka defaults
+            document.getElementById('tv-commission').value = '22';
+            document.getElementById('tv-campaign-active').checked = false;
+            document.getElementById('tv-campaign-disc').value = '15';
+            selectRadio('tv-campaign-stack', 'yes');
+            document.getElementById('tv-essential-active').checked = true;
+            document.getElementById('tv-essential-type').value = 'Basic';
+            document.getElementById('tv-essential-disc').value = '10';
+            selectRadio('tv-essential-stack', 'yes');
+            document.getElementById('tv-platform-type').value = 'Mobile';
+            document.getElementById('tv-platform-disc').value = '5';
+            document.getElementById('tv-product-type').value = 'none';
+            document.getElementById('tv-product-disc').value = '0';
+            document.getElementById('tv-geo-disc').value = '0';
+            document.getElementById('tv-funnel-disc').value = '0';
+            document.getElementById('tv-loyalty-tier').value = 'none';
+            document.getElementById('tv-loyalty-disc').value = '0';
+
+            calculateAll();
+            showToast('Semua pengaturan dikembalikan ke default');
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            updateBookingUI();
+            calculateAll();
+        });
+    </script>
+</body>
+</html>
